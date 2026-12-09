@@ -15,6 +15,11 @@ class Atom:
 SExpr = Atom | list["SExpr"]
 
 
+def _unquote(raw: str) -> str:
+    """Decode backslash escapes in a quoted atom without re-encoding non-ASCII text."""
+    return raw[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape")
+
+
 def parse(text: str) -> list[SExpr]:
     """Parse the small, quoted-string-aware S-expression subset KiCad uses."""
     roots: list[SExpr] = []
@@ -42,9 +47,7 @@ def parse(text: str) -> list[SExpr]:
             raw = match.group(3) or match.group(4)
             if raw is None:
                 continue
-            value = (
-                bytes(raw[1:-1], "utf-8").decode("unicode_escape") if raw.startswith('"') else raw
-            )
+            value = _unquote(raw) if raw.startswith('"') else raw
             if not stack:
                 raise ValueError("atom outside a list")
             stack[-1].append(Atom(value))

@@ -55,6 +55,19 @@ def test_cli_writes_traceable_json_and_csv(tmp_path: Path) -> None:
     assert len(rows) == 2
 
 
+def test_non_ascii_schematic_fields_are_preserved(tmp_path: Path) -> None:
+    (tmp_path / "demo.kicad_pro").write_text("{}", encoding="utf-8")
+    (tmp_path / "demo.kicad_sch").write_text(
+        '(kicad_sch (symbol (lib_id "Device:C") (in_bom yes) '
+        '(property "Reference" "C1") (property "Value" "100µF") '
+        '(property "Description" "Condensateur \\"céramique\\" 10 Ω")))',
+        encoding="utf-8",
+    )
+    bom = build(discover(tmp_path))
+    assert bom.lines[0].value == "100µF"
+    assert bom.lines[0].fields["Description"] == 'Condensateur "céramique" 10 Ω'
+
+
 def test_imported_bom_enriches_missing_schematic_mpn() -> None:
     bom = build(discover(FIXTURE), REVIEWED_BOM)
     capacitor = next(line for line in bom.lines if line.references == ["C1"])

@@ -64,3 +64,14 @@ def test_writeback_confines_updates_to_schematic_files_in_project(tmp_path: Path
             tmp_path,
             [SchematicFieldUpdate(outside, "R1", "MPN", "NEW-MPN")],
         )
+
+
+def test_writeback_treats_unchanged_non_ascii_value_as_no_change(tmp_path: Path) -> None:
+    path = tmp_path / "demo.kicad_sch"
+    path.write_text(
+        '(kicad_sch (symbol (lib_id "Device:C") '
+        '(property "Reference" "C1") (property "Value" "100µF")))',
+        encoding="utf-8",
+    )
+    plan = prepare_writeback(tmp_path, [SchematicFieldUpdate(path, "C1", "Value", "100µF")])
+    assert plan.changes == []
